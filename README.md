@@ -1,6 +1,12 @@
-# 🤖 دستیار هوشمند تلگرام (حساب شخصی)
+# Telegram AI Assistant
 
- نسخه‌ی ۲٫۱
+A Python and Telethon-based AI assistant that operates through a personal Telegram account using the MTProto protocol. It supports multiple OpenAI-compatible providers, conversation memory, image analysis, voice transcription, access controls, rate limits, a control panel, Docker, systemd deployment, and automated tests.
+
+> Detailed setup and usage documentation is available in Persian below.
+
+---
+
+نسخه‌ی ۲٫۱
 
 دستیاری که با **حساب معمولی تلگرام خودتان** کار می‌کند: پیام‌های خصوصی را می‌خواند، با هوش مصنوعی جواب می‌دهد و پاسخ را **با هویت خودتان** می‌فرستد.
 
