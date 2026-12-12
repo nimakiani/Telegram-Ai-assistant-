@@ -2,258 +2,256 @@
 
 A Python and Telethon-based AI assistant that operates through a personal Telegram account using the MTProto protocol. It supports multiple OpenAI-compatible providers, conversation memory, image analysis, voice transcription, access controls, rate limits, a control panel, Docker, systemd deployment, and automated tests.
 
-> Detailed setup and usage documentation is available in Persian below.
+---
+
+Version 2.1
+
+An assistant that works with **your own regular Telegram account**: it reads private messages, replies with AI, and sends the reply **as you**.
+
+- ✅ **No Telegram Premium**
+- ✅ **No bot creation (BotFather)**
+- ✅ Automated install and setup on **Ubuntu**
+- ✅ When you join a conversation and send a message yourself, the assistant **goes silent immediately**
+
+## 📑 Contents
+
+1. [Project introduction](#1-project-introduction)
+2. [Features](#2-features)
+3. [How it works](#3-how-it-works)
+4. [Why Premium is not needed](#4-why-premium-is-not-needed)
+5. [Getting API ID and API HASH](#5-getting-api-id-and-api-hash)
+6. [Installing on Ubuntu](#6-installing-on-ubuntu)
+7. [Signing in to Telegram](#7-signing-in-to-telegram)
+8. [Configuring the AI](#8-configuring-the-ai)
+9. [Running and stopping](#9-running-and-stopping)
+10. [Automatic start (systemd)](#10-automatic-start-systemd)
+11. [Managing conversations](#11-managing-conversations)
+12. [Troubleshooting common errors](#12-troubleshooting-common-errors)
+13. [Backup and restore](#13-backup-and-restore)
+14. [Security notes](#14-security-notes)
 
 ---
 
-نسخه‌ی ۲٫۱
+## 1) Project introduction
 
-دستیاری که با **حساب معمولی تلگرام خودتان** کار می‌کند: پیام‌های خصوصی را می‌خواند، با هوش مصنوعی جواب می‌دهد و پاسخ را **با هویت خودتان** می‌فرستد.
+Earlier versions of this project ran on "Telegram Business" (Chat Automation) and a BotFather-made bot, which is **only available with a Premium subscription**. In this version, the Telegram connection layer has been rewritten with the **Telethon** library and the official **MTProto** protocol, while the **AI engine, database, and all features remain the same** and have not been removed.
 
-- ✅ **بدون Telegram Premium**
-- ✅ **بدون ساخت ربات (BotFather)**
-- ✅ نصب و راه‌اندازی خودکار روی **Ubuntu**
-- ✅ وقتی خودتان وارد یک گفتگو شوید و پیام بدهید، دستیار **همان لحظه ساکت می‌شود**
+## 2) Features
 
-## 📑 فهرست
+**AI**
+- Connects to OpenAI, OpenRouter, Groq, Ollama, and any OpenAI-compatible API (custom address)
+- Model selection + a **fallback model** if the main model fails
+- Conversation memory (separate history per conversation)
+- Custom prompt and "business knowledge" (text or txt/md file)
+- **Image** analysis and **voice message transcription**
+- Keyword-based quick replies (without using AI)
 
-1. [معرفی پروژه](#1-معرفی-پروژه)
-2. [قابلیت‌ها](#2-قابلیتها)
-3. [نحوه عملکرد](#3-نحوه-عملکرد)
-4. [چرا Premium لازم نیست؟](#4-چرا-premium-لازم-نیست)
-5. [دریافت API ID و API HASH](#5-دریافت-api-id-و-api-hash)
-6. [نصب در Ubuntu](#6-نصب-در-ubuntu)
-7. [ورود به حساب تلگرام](#7-ورود-به-حساب-تلگرام)
-8. [تنظیم هوش مصنوعی](#8-تنظیم-هوش-مصنوعی)
-9. [اجرا و توقف](#9-اجرا-و-توقف)
-10. [اجرای خودکار (systemd)](#10-اجرای-خودکار-systemd)
-11. [مدیریت گفتگوها](#11-مدیریت-گفتگوها)
-12. [رفع خطاهای متداول](#12-رفع-خطاهای-متداول)
-13. [پشتیبان‌گیری و بازیابی](#13-پشتیبانگیری-و-بازیابی)
-14. [نکات امنیتی](#14-نکات-امنیتی)
+**Control and safety**
+- **Private conversations only** (groups, channels, bots, and service messages are ignored)
+- Blacklist / whitelist, global and per-conversation on/off
+- Working hours, hourly reply limit, delay between replies, cap on consecutive replies
+- **Human handoff**: if a customer asks to talk to you, the assistant goes silent and notifies you in "Saved Messages"
+- Performance stats, conversation logs, CSV export
+- The assistant **never starts a conversation itself**; it only replies to incoming messages
 
----
+**Control panel**: both with `/ai` text commands in "Saved Messages" and (optionally) with a **Telegram bot with inline buttons** (section 11). Panel extras: temporary silence, ready-made prompt templates, AI testing, human-handoff notifications with an action button, viewing the latest messages of each conversation, 7-day stats.
+> The "text-to-speech" feature did not exist in the previous version and has not been added.
 
-## 1) معرفی پروژه
-
-نسخه‌های قبلی این پروژه روی «Telegram Business» (Chat Automation) و یک ربات ساخته‌شده با BotFather کار می‌کردند که **فقط با اشتراک Premium** در دسترس است. در این نسخه، لایه‌ی ارتباط با تلگرام با کتابخانه‌ی **Telethon** و پروتکل رسمی **MTProto** بازنویسی شده است؛ ولی **موتور هوش مصنوعی، دیتابیس و همه‌ی قابلیت‌ها همان‌ها هستند** و حذف نشده‌اند.
-
-## 2) قابلیت‌ها
-
-**هوش مصنوعی**
-- اتصال به OpenAI، OpenRouter، Groq، Ollama و هر API سازگار با OpenAI (آدرس دلخواه)
-- انتخاب مدل + **مدل جایگزین** در صورت خرابی مدل اصلی
-- حافظه‌ی مکالمه‌ها (تاریخچه‌ی هر گفتگو جداگانه)
-- پرامپت اختصاصی و «دانش کسب‌وکار» (متن یا فایل txt/md)
-- تحلیل **تصویر** و تبدیل **پیام صوتی به متن**
-- پاسخ‌های سریع بر اساس کلمه‌ی کلیدی (بدون مصرف هوش مصنوعی)
-
-**کنترل و ایمنی**
-- فقط **گفتگوی خصوصی** (گروه، کانال، ربات و پیام‌های سرویسی نادیده گرفته می‌شوند)
-- لیست سیاه / لیست سفید، روشن/خاموش‌کردن کلی و برای هر گفتگو
-- ساعات کاری، محدودیت تعداد پاسخ در ساعت، فاصله‌ی زمانی بین پاسخ‌ها، سقف پاسخ‌های پشت‌سرهم
-- **تحویل به انسان**: اگر مشتری بخواهد با خودتان صحبت کند، دستیار ساکت می‌شود و در «Saved Messages» به شما خبر می‌دهد
-- آمار عملکرد، لاگ مکالمات، خروجی CSV
-- دستیار **هرگز خودش به کسی پیام شروع نمی‌کند**؛ فقط به پیام‌های دریافتی پاسخ می‌دهد
-
-**پنل کنترل**: هم با دستورهای متنی `/ai` در «Saved Messages»، و هم (اختیاری) با یک **ربات تلگرام و دکمه‌های شیشه‌ای** (بخش ۱۱). قابلیت‌های ویژه‌ی پنل: سکوت موقت، قالب‌های آماده‌ی پرامپت، آزمایش هوش مصنوعی، اعلان تحویل به انسان با دکمه‌ی اقدام، مشاهده‌ی آخرین پیام‌های هر گفتگو، آمار ۷ روزه.
-> قابلیت «تبدیل متن به صدا» در نسخه‌ی قبلی وجود نداشت و اضافه نشده است.
-
-## 3) نحوه عملکرد
+## 3) How it works
 
 ```
-پیام دریافتی ← فیلترها ← (پاسخ سریع؟) ← تبدیل عکس/ویس ← انتظار کوتاه برای پیام‌های پشت‌سرهم
-            ← «در حال تایپ…» ← هوش مصنوعی ← بررسی نهایی ← ارسال با حساب شما
+Incoming message ← filters ← (quick reply?) ← image/voice conversion ← short wait for consecutive messages
+                 ← "typing…" ← AI ← final check ← send from your account
 ```
 
-**وقتی خودتان پیام می‌دهید**
-۱. برنامه تشخیص می‌دهد این پیام را خودش نفرستاده؛
-۲. پاسخ‌هایی که هنوز ارسال نشده‌اند **لغو** می‌شوند؛
-۳. دستیار در همان گفتگو برای مدتی ساکت می‌شود (پیش‌فرض ۶۰ دقیقه؛ قابل تنظیم)؛
-۴. بعد از آن خودکار فعال می‌شود، یا با `/ai resume` دستی.
-دخالت شما در یک گفتگو روی بقیه‌ی گفتگوها اثری ندارد.
+**When you send a message yourself**
+1. The program detects that it did not send this message;
+2. Replies that have not been sent yet are **cancelled**;
+3. The assistant goes silent in that conversation for a while (default 60 minutes; configurable);
+4. After that it reactivates automatically, or manually with `/ai resume`.
+Your intervention in one conversation does not affect the others.
 
-**معماری (برای برنامه‌نویس‌ها)**: تنها ماژولی که به Telethon وابسته است `tglayer/telethon_gateway.py` است؛ رویدادهای خام به ساختارهای استاندارد (`tglayer/models.py`) تبدیل می‌شوند و موتور (`engine.py`) فقط با آن‌ها کار می‌کند.
+**Architecture (for developers)**: the only module that depends on Telethon is `tglayer/telethon_gateway.py`; raw events are converted to standard structures (`tglayer/models.py`) and the engine (`engine.py`) works only with those.
 
 ```
-main.py ─ app.py ─ tglayer/ (Telethon ⇄ مدل‌های داخلی)
-                 ├ engine.py     هسته‌ی پردازش پیام و دخالت صاحب حساب
-                 ├ commands.py   دستورهای /ai در Saved Messages
-                 ├ media.py      عکس/ویس ← متن
-                 ├ ai_handler.py موتور هوش مصنوعی (بدون تغییر منطق)
-                 ├ database.py   SQLite + مهاجرت امن
-                 └ setup_wizard.py راه‌اندازی تعاملی فارسی
+main.py ─ app.py ─ tglayer/ (Telethon ⇄ internal models)
+                 ├ engine.py     message processing core and owner intervention
+                 ├ commands.py   /ai commands in Saved Messages
+                 ├ media.py      image/voice → text
+                 ├ ai_handler.py AI engine (logic unchanged)
+                 ├ database.py   SQLite + safe migration
+                 └ setup_wizard.py interactive setup wizard
 ```
 
-## 4) چرا Premium لازم نیست؟
+## 4) Why Premium is not needed
 
-Telegram Business و ربات‌ها از «Bot API» استفاده می‌کنند و فقط برای حساب‌های Premium قابل اتصال‌اند. این برنامه مثل خود اپ تلگرام، با **MTProto** و به‌عنوان یک «نشست (Session)» از حساب خودتان وارد می‌شود؛ پس همان کاری را می‌کند که شما با یک دستگاه دیگر می‌کنید. ورود با روش رسمی تلگرام (شماره + کد تأیید + رمز دومرحله‌ای) انجام می‌شود و هیچ مکانیزمی برای دور زدن تأیید هویت یا محدودیت‌ها وجود ندارد.
+Telegram Business and bots use the "Bot API" and can only be connected for Premium accounts. This program, like the Telegram app itself, signs in with **MTProto** as a "Session" of your own account, so it does the same thing you do with another device. Sign-in uses Telegram's official method (phone number + confirmation code + two-step password), and there is no mechanism to bypass authentication or limits.
 
-## 5) دریافت API ID و API HASH
+## 5) Getting API ID and API HASH
 
-تلگرام برای هر برنامه‌ی شخص ثالث یک شناسه‌ی رایگان می‌دهد:
+Telegram gives every third-party app a free identifier:
 
-1. مرورگر را باز کنید: <https://my.telegram.org>
-2. با شماره‌ی تلگرام خود وارد شوید (کد داخل خود تلگرام می‌آید).
-3. روی **API development tools** بزنید.
-4. فرم را پر کنید (نام و Short name دلخواه؛ پلتفرم: Desktop) و **Create application** را بزنید.
-5. مقدار **App api_id** (عدد) و **App api_hash** (۳۲ نویسه) را نگه دارید؛ راهنمای راه‌اندازی از شما می‌پرسد.
+1. Open your browser: <https://my.telegram.org>
+2. Sign in with your Telegram number (the code arrives inside Telegram itself).
+3. Tap **API development tools**.
+4. Fill in the form (any name and Short name; platform: Desktop) and tap **Create application**.
+5. Keep the **App api_id** (a number) and **App api_hash** (32 characters); the setup wizard will ask for them.
 
-> API HASH مثل رمز است؛ به کسی ندهید.
+> The API HASH is like a password; do not give it to anyone.
 
-## 6) نصب در Ubuntu
+## 6) Installing on Ubuntu
 
-پروژه را در یک پوشه قرار دهید (مثلاً بعد از استخراج فایل zip) و در ترمینال همان پوشه:
+Put the project in a folder (for example after extracting the zip file) and, in a terminal in that folder:
 
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
 
-این یک دستور همه‌چیز را انجام می‌دهد: تشخیص سیستم، بررسی پایتون (۳.۱۰ به بالا)، نصب بسته‌های لازم، ساخت محیط مجازی، نصب کتابخانه‌ها، ساخت پوشه‌ها، ساخت `.env` از `.env.example`، تنظیم مجوزها (۶۰۰)، بررسی صحت نصب و در پایان اجرای راهنمای راه‌اندازی.
+This one command does everything: system detection, Python check (3.10 or above), installing required packages, creating the virtual environment, installing libraries, creating folders, creating `.env` from `.env.example`, setting permissions (600), verifying the installation, and finally running the setup wizard.
 
-- اجرای دوباره‌ی `./install.sh` امن است و تنظیمات، دیتابیس و Session را پاک نمی‌کند.
-- فقط نصب بدون راه‌اندازی: `./install.sh --no-setup`
-- بدون پرسش (خودکار): `./install.sh --yes`
+- Re-running `./install.sh` is safe and does not delete settings, the database, or the Session.
+- Install only, without setup: `./install.sh --no-setup`
+- No questions (automatic): `./install.sh --yes`
 
-## 7) ورود به حساب تلگرام
+## 7) Signing in to Telegram
 
-راهنمای مرحله‌به‌مرحله‌ی فارسی بعد از نصب خودکار باز می‌شود. هر وقت خواستید دوباره اجرایش کنید:
+The step-by-step setup wizard opens automatically after installation. Run it again whenever you want:
 
 ```bash
 ./start.sh --setup
 ```
 
-مراحل: API ID ← API HASH ← شماره‌ی تلفن (مثل `+989121234567`) ← **کد تأیید** (از داخل خود اپ تلگرام، پیام «Telegram») ← **رمز دومرحله‌ای** (فقط اگر فعال کرده‌اید) ← ذخیره‌ی Session ← انتخاب گفتگوهای مجاز ← انتخاب سرویس هوش مصنوعی ← API Key ← مدل ← آزمایش اتصال ← گزارش.
+Steps: API ID → API HASH → phone number (for example `+989121234567`) → **confirmation code** (from inside the Telegram app, the "Telegram" chat) → **two-step password** (only if you enabled it) → saving the Session → choosing allowed conversations → choosing the AI service → API Key → model → connection test → report.
 
-- Session در `data/session/assistant.session` با دسترسی ۶۰۰ ذخیره می‌شود؛ **با هر بار اجرا نیازی به ورود دوباره نیست**.
-- رمزها و کلیدها موقع تایپ دیده نمی‌شوند و در خروجی/لاگ چاپ نمی‌شوند.
-- اگر چند بار کد را اشتباه بزنید، تلگرام ممکن است برای مدتی ورود را محدود کند؛ صبر کنید و دوباره تلاش کنید.
+- The Session is stored in `data/session/assistant.session` with 600 permissions; **you do not need to sign in again on every run**.
+- Passwords and keys are not shown while typing and are not printed in output/logs.
+- If you enter the code wrong several times, Telegram may restrict sign-in for a while; wait and try again.
 
-## 8) تنظیم هوش مصنوعی
+## 8) Configuring the AI
 
-در راهنمای راه‌اندازی، سرویس را انتخاب می‌کنید:
+In the setup wizard, you choose the service:
 
-| سرویس | آدرس API | نکته |
+| Service | API address | Note |
 |---|---|---|
-| OpenAI | (خالی) | تصویر و ویس پشتیبانی می‌شود |
-| OpenRouter | `https://openrouter.ai/api/v1` | ویس جداگانه تنظیم شود |
-| Groq | `https://api.groq.com/openai/v1` | ویس با Whisper؛ تصویر بسته به مدل |
-| Ollama | `http://localhost:11434/v1` | کلید لازم نیست |
-| دلخواه | هر آدرس سازگار با OpenAI | |
+| OpenAI | (empty) | Image and voice supported |
+| OpenRouter | `https://openrouter.ai/api/v1` | Configure voice separately |
+| Groq | `https://api.groq.com/openai/v1` | Voice with Whisper; image depends on the model |
+| Ollama | `http://localhost:11434/v1` | No key needed |
+| Custom | Any OpenAI-compatible address | |
 
-تغییر تنظیمات بعداً، **بدون ویرایش دستی فایل‌ها**:
+Changing settings later, **without manually editing files**:
 
 ```bash
 ./venv/bin/python main.py --set AI_MODEL=gpt-4o-mini
 ./venv/bin/python main.py --set AI_FALLBACK_MODEL=gpt-4o-mini
-./venv/bin/python main.py --show-config      # نمایش تنظیمات (کلیدها مخفی)
-./restart.sh                                  # اعمال تغییر
+./venv/bin/python main.py --show-config      # show settings (keys hidden)
+./restart.sh                                  # apply the change
 ```
 
-تنظیمات مهم `.env`: `AI_BASE_URL`، `AI_MODEL`، `AI_FALLBACK_MODEL`، `AI_TEMPERATURE`، `AI_MAX_TOKENS`، `HISTORY_SIZE`، `DEBOUNCE_SECONDS`، `PAUSE_MINUTES`، `MAX_MEDIA_MB`، `LOG_LEVEL`. فهرست کامل با توضیح فارسی در `.env.example` است.
-تنظیمات رفتاری (مثل پرامپت، ساعت کاری، لیست‌ها) بعد از اولین اجرا در دیتابیس ذخیره می‌شوند و با `/ai` تغییر می‌کنند.
+Important `.env` settings: `AI_BASE_URL`, `AI_MODEL`, `AI_FALLBACK_MODEL`, `AI_TEMPERATURE`, `AI_MAX_TOKENS`, `HISTORY_SIZE`, `DEBOUNCE_SECONDS`, `PAUSE_MINUTES`, `MAX_MEDIA_MB`, `LOG_LEVEL`. The full list with explanations is in `.env.example`.
+Behavioral settings (such as prompt, working hours, lists) are stored in the database after the first run and are changed with `/ai`.
 
-اگر تنظیمی ناقص یا نادرست باشد، برنامه **همه‌ی مشکلات را یک‌جا و با دلیل** می‌گوید (`./status.sh` یا `./venv/bin/python main.py --check`).
+If a setting is incomplete or incorrect, the program reports **all problems at once, with reasons** (`./status.sh` or `./venv/bin/python main.py --check`).
 
-## 9) اجرا و توقف
+## 9) Running and stopping
 
 ```bash
-./start.sh        # اجرا در پس‌زمینه
-./status.sh       # وضعیت، تنظیمات، آخرین گزارش‌ها
-./status.sh --logs  # دنبال‌کردن زنده‌ی گزارش‌ها
-./stop.sh         # توقف تمیز
-./restart.sh      # راه‌اندازی مجدد
-./start.sh -f     # اجرا در همین ترمینال (Ctrl+C = توقف)
+./start.sh        # run in the background
+./status.sh       # status, settings, latest logs
+./status.sh --logs  # follow logs live
+./stop.sh         # clean stop
+./restart.sh      # restart
+./start.sh -f     # run in this terminal (Ctrl+C = stop)
 ```
 
-> فقط **یک نمونه** می‌تواند با یک Session اجرا شود (قفل خودکار)؛ اجرای هم‌زمان دو نمونه نشست را خراب می‌کند.
+> Only **one instance** can run with one Session (automatic lock); running two instances at the same time corrupts the session.
 
-## 10) اجرای خودکار (systemd)
+## 10) Automatic start (systemd)
 
-سرویس در سطح **کاربر** نصب می‌شود (بدون root):
+The service is installed at the **user** level (without root):
 
 ```bash
-./service.sh install     # نصب سرویس
-./service.sh start       # شروع
-./service.sh enable      # اجرای خودکار هنگام ورود به سیستم
-./service.sh boot-on     # (اختیاری) اجرا بعد از بوت، حتی بدون ورود کاربر
-./service.sh logs        # گزارش‌ها با journalctl
+./service.sh install     # install the service
+./service.sh start       # start
+./service.sh enable      # automatic start on system login
+./service.sh boot-on     # (optional) run after boot, even without user login
+./service.sh logs        # logs with journalctl
 ./service.sh status
-./service.sh disable     # غیرفعال‌کردن اجرای خودکار
-./service.sh uninstall   # حذف سرویس
+./service.sh disable     # disable automatic start
+./service.sh uninstall   # remove the service
 ```
 
-- در صورت بسته‌شدن ناگهانی، سرویس خودکار دوباره اجرا می‌شود؛ **حداکثر ۵ بار در ۱۰ دقیقه**، تا وارد چرخه‌ی ری‌استارت بی‌پایان نشود.
-- اگر مشکل «نیازمند دخالت شما» باشد (تنظیمات ناقص، نشست باطل‌شده، نمونه‌ی دیگر در حال اجرا) ری‌استارت انجام نمی‌شود و دلیلش در گزارش است.
-- مشاهده‌ی مستقیم: `journalctl --user -u telegram-ai-assistant -f`
+- If it closes unexpectedly, the service restarts automatically; **at most 5 times in 10 minutes**, so it does not enter an endless restart loop.
+- If the problem "needs your intervention" (incomplete settings, invalidated session, another instance running), it does not restart and the reason is in the log.
+- Direct viewing: `journalctl --user -u telegram-ai-assistant -f`
 
-## 11) مدیریت گفتگوها
+## 11) Managing conversations
 
-### الف) پنل ربات با دکمه‌های شیشه‌ای (اختیاری، پیشنهادی)
+### A) Bot panel with inline buttons (optional, recommended)
 
-۱. در تلگرام به **@BotFather** بروید، `/newbot` بزنید و یک اسم بدهید (ساخت ربات رایگان است و به Premium ربطی ندارد؛ این ربات فقط «کنترل‌پنل» است و دستیار همچنان با حساب شخصی شما کار می‌کند).
-۲. توکن را (شبیه `123456:ABC…`) در راهنمای راه‌اندازی (`./start.sh --setup`، گام اختیاری) بدهید، یا:
+1. In Telegram, go to **@BotFather**, send `/newbot`, and give it a name (creating a bot is free and unrelated to Premium; this bot is only a "control panel" and the assistant still works with your personal account).
+2. Give the token (like `123456:ABC…`) in the setup wizard (`./start.sh --setup`, optional step), or:
 
 ```bash
-./venv/bin/python main.py --set PANEL_BOT_TOKEN=توکن_ربات
+./venv/bin/python main.py --set PANEL_BOT_TOKEN=<bot_token>
 ./restart.sh
 ```
-۳. ربات را در تلگرام باز کنید و `/start` بزنید. **فقط خودِ شما** (همین حساب) اجازه‌ی کار با ربات را دارید؛ بقیه نادیده گرفته می‌شوند.
+3. Open the bot in Telegram and send `/start`. **Only you** (this same account) are allowed to use the bot; everyone else is ignored.
 
-پنل شامل: روشن/خاموش، 🌙 سکوت موقت (۱ تا ۲۴ ساعت)، گفتگوها (روشن/خاموش، توقف، فعال‌سازی، لیست سیاه/سفید، دستورالعمل اختصاصی، حذف تاریخچه)، گفتگوهای ساکت‌شده، دسترسی، ساعت کاری (با دکمه‌ی روزها)، پاسخ سریع، پرامپت و دانش (با 🎭 قالب‌های آماده و آپلود فایل txt/md)، تنظیمات عددی و سوییچ‌ها، آمار (امروز/۷ روز/کل)، لاگ، CSV و 🧪 آزمایش هوش مصنوعی.
-وقتی دستیار گفتگویی را به انسان تحویل دهد یا به سقف پاسخ برسد، علاوه بر «Saved Messages» در همین ربات هم اعلان با دکمه‌ی «▶️ فعال‌سازی دوباره» می‌آید.
-توکن ربات هم مثل بقیه‌ی کلیدها محرمانه است (در لاگ‌ها پوشانده می‌شود).
+The panel includes: on/off, 🌙 temporary silence (1 to 24 hours), conversations (on/off, pause, resume, blacklist/whitelist, custom instructions, delete history), silenced conversations, access, working hours (with day buttons), quick replies, prompt and knowledge (with 🎭 ready-made templates and txt/md file upload), numeric settings and switches, stats (today/7 days/total), logs, CSV, and 🧪 AI testing.
+When the assistant hands a conversation over to a human or reaches the reply cap, in addition to "Saved Messages" a notification with a "▶️ Resume" button also arrives in this bot.
+The bot token, like other keys, is confidential (it is masked in logs).
 
-### ب) دستورهای متنی
+### B) Text commands
 
-همه‌ی دستورها را در گفتگوی **Saved Messages** (پیام‌های ذخیره‌شده‌ی خودتان) بنویسید؛ هیچ‌کس جز شما آن را نمی‌بیند. دستور در گفتگو با دیگران اجرا **نمی‌شود**. فهرست کامل: `/ai help`
+Write all commands in the **Saved Messages** conversation (your own saved messages); nobody but you sees it. Commands do **not** run in conversations with others. Full list: `/ai help`
 
-| کار | دستور |
+| Task | Command |
 |---|---|
-| وضعیت کلی | `/ai status` |
-| روشن / خاموش کل دستیار | `/ai on` ، `/ai off` |
-| پرامپت | `/ai prompt show` ، `/ai prompt set …` ، `/ai prompt reset` |
-| دانش اختصاصی | `/ai knowledge set …` ، `add …` ، `show` ، `clear` (یا فایل txt/md با کپشن `/ai knowledge set`) |
-| لیست سیاه/سفید | `/ai filter off\|black\|white` ، `/ai black add 12345 @user` ، `/ai white list` |
-| ساعت کاری | `/ai schedule inside` ، `/ai hours 09:00-18:00` ، `/ai days mon,tue,wed` ، `/ai tz Asia/Tehran` |
-| پاسخ سریع | `/ai quick add قیمت\|price => قیمت‌ها در سایت است` ، `/ai quick list` |
-| عددها | `/ai set cooldown 3` ، `debounce` ، `history` ، `pause` ، `rate` ، `streak` ، `media` |
-| سوییچ‌ها | `/ai toggle vision off` ، `voice` ، `handoff` ، `markread` |
-| گفتگوهای اخیر / ساکت‌شده | `/ai chats` ، `/ai paused` |
-| ساکت‌کردن / فعال‌سازی دوباره | `/ai pause @user 30` ، `/ai resume @user` ، `/ai resume all` |
-| تنظیم یک گفتگو | `/ai chat 12345 off\|on\|default` ، `prompt …` ، `set history 4` ، `info` |
-| آمار، لاگ، CSV | `/ai stats` ، `/ai logs 10` ، `/ai csv` |
-| حذف اطلاعات یک نفر | `/ai forget 12345` |
-| سکوت موقت | `/ai silent 60` ، `/ai silent off` |
-| قالب آماده‌ی پرامپت | `/ai persona list` ، `/ai persona sales` |
-| آزمایش هوش مصنوعی | `/ai test` |
+| Overall status | `/ai status` |
+| Turn the whole assistant on/off | `/ai on`, `/ai off` |
+| Prompt | `/ai prompt show`, `/ai prompt set …`, `/ai prompt reset` |
+| Custom knowledge | `/ai knowledge set …`, `add …`, `show`, `clear` (or a txt/md file with caption `/ai knowledge set`) |
+| Blacklist/whitelist | `/ai filter off\|black\|white`, `/ai black add 12345 @user`, `/ai white list` |
+| Working hours | `/ai schedule inside`, `/ai hours 09:00-18:00`, `/ai days mon,tue,wed`, `/ai tz Asia/Tehran` |
+| Quick reply | `/ai quick add price => Prices are on the website`, `/ai quick list` |
+| Numbers | `/ai set cooldown 3`, `debounce`, `history`, `pause`, `rate`, `streak`, `media` |
+| Switches | `/ai toggle vision off`, `voice`, `handoff`, `markread` |
+| Recent / silenced conversations | `/ai chats`, `/ai paused` |
+| Silence / resume | `/ai pause @user 30`, `/ai resume @user`, `/ai resume all` |
+| Configure one conversation | `/ai chat 12345 off\|on\|default`, `prompt …`, `set history 4`, `info` |
+| Stats, logs, CSV | `/ai stats`, `/ai logs 10`, `/ai csv` |
+| Delete one person's data | `/ai forget 12345` |
+| Temporary silence | `/ai silent 60`, `/ai silent off` |
+| Ready-made prompt template | `/ai persona list`, `/ai persona sales` |
+| Test the AI | `/ai test` |
 
-هر گفتگو وضعیت مستقل دارد (روشن/خاموش، توقف، تاریخچه، آخرین فعالیت، دستورالعمل و تنظیمات اختصاصی) و داده‌ها با هم ترکیب نمی‌شوند. «گفتگو» یعنی شناسه‌ی عددی یا `@username` (شناسه‌ی افراد در `/ai chats` دیده می‌شود).
+Each conversation has independent state (on/off, pause, history, last activity, custom instructions and settings) and data is not mixed together. "Conversation" means a numeric ID or `@username` (people's IDs are visible in `/ai chats`).
 
-**ضداسپم**: فقط پاسخ به پیام دریافتی؛ فاصله‌ی زمانی بین پاسخ‌ها؛ سقف پاسخ در ساعت؛ سقف پاسخ‌های پشت‌سرهم بدون دخالت شما (پیش‌فرض ۲۰، بعد از آن گفتگو موقتاً ساکت و به شما خبر می‌دهد)؛ در `FloodWait` تلگرام حداکثر یک‌بار و فقط برای انتظار کوتاه صبر می‌شود و بعد پاسخ رها می‌شود (بدون تلاش بی‌پایان).
+**Anti-spam**: replies only to incoming messages; a delay between replies; an hourly reply cap; a cap on consecutive replies without your intervention (default 20, after which the conversation is temporarily silenced and you are notified); on Telegram `FloodWait`, it waits at most once and only for a short wait, then drops the reply (no endless retries).
 
-## 12) رفع خطاهای متداول
+## 12) Troubleshooting common errors
 
-| پیام / مشکل | راه‌حل |
+| Message / problem | Solution |
 |---|---|
-| `نشست ورود وجود ندارد` / `AuthKeyUnregistered` | `./stop.sh` سپس `./start.sh --setup` (نشست از «Settings ← Devices» بسته شده) |
-| `API ID یا API HASH نامعتبر است` | مقدارها را از my.telegram.org دوباره کپی کنید (`./start.sh --setup`) |
-| کد تأیید نمی‌رسد | داخل خود اپ تلگرام، گفتگوی «Telegram» را ببینید؛ چند دقیقه صبر و دوباره تلاش کنید |
-| `FloodWait` هنگام ورود | تلگرام موقتاً محدودتان کرده؛ همان مقدار ثانیه صبر کنید |
-| `نمونه‌ی دیگری در حال اجراست` | `./status.sh`؛ اگر لازم است `./stop.sh` و دوباره `./start.sh` |
-| اتصال برقرار نمی‌شود | اینترنت/فیلترشکن/پروکسی را بررسی کنید؛ MTProto باید به سرورهای تلگرام برسد |
-| دستیار جواب نمی‌دهد | `/ai status` (روشن؟ ساعت کاری؟ لیست سیاه/سفید؟) و `/ai paused` (ساکت‌شده بعد از دخالت شما؟) |
-| بعد از پاسخ دستی من ساکت شد | طبیعی است؛ `/ai resume <گفتگو>` یا انتظار تا پایان زمان توقف |
-| خطاهای هوش مصنوعی (`401`, `404 model`) | کلید/آدرس/نام مدل: `./venv/bin/python main.py --set AI_MODEL=…` سپس `./restart.sh` |
-| ویس تبدیل نمی‌شود | سرویس شما endpoint تبدیل صدا ندارد؛ `TRANSCRIPTION_*` را در `.env` بدهید یا `/ai toggle voice off` |
-| بعد از ری‌استارت دوباره کد می‌خواهد | فایل `data/session/*.session` پاک شده یا مجوزش خراب است؛ `./start.sh --setup` |
+| `No login session exists` / `AuthKeyUnregistered` | `./stop.sh` then `./start.sh --setup` (the session was closed from "Settings → Devices") |
+| `API ID or API HASH is invalid` | Copy the values again from my.telegram.org (`./start.sh --setup`) |
+| Confirmation code does not arrive | Check the "Telegram" chat inside the Telegram app itself; wait a few minutes and try again |
+| `FloodWait` during sign-in | Telegram has temporarily restricted you; wait the stated number of seconds |
+| `Another instance is running` | `./status.sh`; if needed `./stop.sh` and `./start.sh` again |
+| Connection cannot be established | Check internet/VPN/proxy; MTProto must reach Telegram's servers |
+| The assistant does not reply | `/ai status` (on? working hours? blacklist/whitelist?) and `/ai paused` (silenced after your intervention?) |
+| It went silent after my manual reply | Normal; `/ai resume <conversation>` or wait until the pause ends |
+| AI errors (`401`, `404 model`) | Key/address/model name: `./venv/bin/python main.py --set AI_MODEL=…` then `./restart.sh` |
+| Voice is not transcribed | Your service has no speech-transcription endpoint; set `TRANSCRIPTION_*` in `.env` or `/ai toggle voice off` |
+| It asks for a code again after restart | The `data/session/*.session` file was deleted or its permissions are broken; `./start.sh --setup` |
 
-گزارش‌ها: `./status.sh --logs` یا فایل `data/logs/assistant.log`. برای جزئیات بیشتر `LOG_LEVEL=DEBUG` بگذارید (اطلاعات حساس همچنان پوشانده می‌شوند).
+Logs: `./status.sh --logs` or the `data/logs/assistant.log` file. For more detail set `LOG_LEVEL=DEBUG` (sensitive information is still masked).
 
-## 13) پشتیبان‌گیری و بازیابی
+## 13) Backup and restore
 
-**چه چیزی مهم است؟** فقط این‌ها: `.env` (کلیدها) ، `data/assistant.db` (مکالمات و تنظیمات) ، `data/session/` (نشست تلگرام).
+**What matters?** Only these: `.env` (keys), `data/assistant.db` (conversations and settings), `data/session/` (Telegram session).
 
 ```bash
 ./stop.sh
@@ -262,7 +260,7 @@ chmod 600 ~/assistant-backup-*.tar.gz
 ./start.sh
 ```
 
-**بازیابی** (روی همین یا سیستم دیگر، بعد از `./install.sh --no-setup`):
+**Restore** (on this or another system, after `./install.sh --no-setup`):
 
 ```bash
 ./stop.sh
@@ -271,26 +269,23 @@ chmod 600 .env && chmod 700 data/session
 ./start.sh
 ```
 
-- `./update.sh` قبل از هر به‌روزرسانی خودکار در `backups/` پشتیبان می‌گیرد.
-- قبل از هر **مهاجرت دیتابیس** هم یک نسخه‌ی کامل در `data/backups/` ساخته می‌شود.
-- پشتیبان شامل Session است: مثل رمز حساب با آن رفتار کنید.
-- اگر می‌خواهید روی دو سیستم همزمان اجرا کنید، **نمی‌شود** (یک Session = یک نمونه)؛ برای سیستم دوم یک ورود جداگانه انجام دهید و فقط یکی را روشن نگه دارید.
+- `./update.sh` takes a backup in `backups/` before every automatic update.
+- Before every **database migration**, a full copy is also made in `data/backups/`.
+- The backup includes the Session: treat it like your account password.
+- If you want to run it on two systems at the same time, **you cannot** (one Session = one instance); do a separate sign-in for the second system and keep only one running.
 
-**به‌روزرسانی**: `./update.sh` (با git) یا `./update.sh نسخه-جدید.zip` — تنظیمات، دیتابیس و Session دست‌نخورده می‌مانند.
-**حذف**: `./uninstall.sh` — قبل از پاک‌کردن اطلاعات شخصی تأیید صریح می‌گیرد.
+**Update**: `./update.sh` (with git) or `./update.sh new-version.zip` — settings, database, and Session remain untouched.
+**Uninstall**: `./uninstall.sh` — asks for explicit confirmation before deleting personal data.
 
-## 14) نکات امنیتی
+## 14) Security notes
 
-- **Session = کلید ورود به حساب شما.** هر کس فایل `data/session/*.session` را داشته باشد بدون رمز وارد حساب می‌شود. دسترسی آن ۶۰۰ است؛ آن را کپی/منتشر نکنید.
-- `.env`، Session و دیتابیس **هرگز نباید وارد Git شوند** (در `.gitignore` هستند). `.env.example` فقط مقدار نمونه دارد.
-- کلیدها در کد نیستند و در لاگ/خروجی چاپ نمی‌شوند.
-- اگر فکر می‌کنید نشست لو رفته: تلگرام ← Settings ← **Devices** ← نشست «Telegram AI Assistant» را Terminate کنید؛ و رمز دومرحله‌ای را فعال نگه دارید.
-- **حریم خصوصی مخاطبان**: متن پیام‌ها (و عکس/ویس) برای تولید پاسخ به سرویس هوش مصنوعی انتخابی شما ارسال می‌شود. برای مکالمات حساس از لیست سیاه، `/ai chat <id> off` یا یک مدل محلی (Ollama) استفاده کنید. مناسب است به مخاطبان بگویید با دستیار هوشمند صحبت می‌کنند.
-- حساب شما مسئول رفتار دستیار است. دستیار عمداً فقط پاسخ می‌دهد و پیام انبوه/شروع گفتگو ندارد؛ همین الگو را حفظ کنید تا حساب شما محدود نشود. قوانین تلگرام و قوانین کشور خود را رعایت کنید.
-- هنگام نصب هیچ‌جا از `sudo rm -rf` استفاده نمی‌شود و حذف‌ها فقط داخل پوشه‌ی پروژه و با تأیید شما انجام می‌شوند.
-- Docker اختیاری است (`Dockerfile` و `docker-compose.yml` موجودند)؛ برای نصب معمولی لازم نیست.
+- **Session = the key to your account.** Anyone who has the `data/session/*.session` file can sign in to the account without a password. Its permissions are 600; do not copy/publish it.
+- `.env`, the Session, and the database **must never enter Git** (they are in `.gitignore`). `.env.example` only contains sample values.
+- Keys are not in the code and are not printed in logs/output.
+- If you think the session has leaked: Telegram → Settings → **Devices** → terminate the "Telegram AI Assistant" session; and keep two-step verification enabled.
+- **Contacts' privacy**: message text (and images/voice) is sent to your chosen AI service to generate replies. For sensitive conversations use the blacklist, `/ai chat <id> off`, or a local model (Ollama). It is appropriate to tell contacts they are talking to an AI assistant.
+- Your account is responsible for the assistant's behavior. The assistant deliberately only replies and does not send bulk messages or start conversations; keep this pattern so your account is not restricted. Follow Telegram's rules and your country's laws.
+- `sudo rm -rf` is never used anywhere during installation, and deletions happen only inside the project folder and with your confirmation.
+- Docker is optional (`Dockerfile` and `docker-compose.yml` are included); it is not needed for a normal install.
 
 ---
-
-
-
